@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { motion, useMotionValue, useSpring, useTransform, useScroll, AnimatePresence, useInView } from "framer-motion";
-import { Github, Linkedin, Mail, ExternalLink, Laptop, Code, Rocket, Figma, Sparkles, ChevronRight, Star, Globe, Database, Zap, Award, Target, Users, Lightbulb, Download, ArrowRight, Eye, Heart, Coffee, Layers,MapPin, Phone, Calendar, GraduationCap, Briefcase } from "lucide-react";
+import { Github, Linkedin, Mail, ExternalLink, Laptop, Code, Rocket, ChevronLeft, Play, Pause, Figma, Sparkles, ChevronRight, Star, Globe, Database, Zap, Award, Target, Users, Lightbulb, Download, ArrowRight, Eye, Heart, Coffee, Layers,MapPin, Phone, Calendar, GraduationCap, Briefcase } from "lucide-react";
 
 const cn = (...classes: string[]) => classes.filter(Boolean).join(" ");
 
@@ -342,8 +342,37 @@ const Timeline = () => {
   );
 };
 
+
 const ProjectsWithFolderTabs = () => {
   const [activeTab, setActiveTab] = useState('sukhayu');
+  const [isAutoPlay, setIsAutoPlay] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Check if mobile
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Auto-rotation effect for all devices
+  useEffect(() => {
+    if (!isAutoPlay) return;
+    
+    const interval = setInterval(() => {
+      setActiveTab(prev => {
+        const currentIndex = projects.findIndex(p => p.id === prev);
+        const nextIndex = (currentIndex + 1) % projects.length;
+        return projects[nextIndex].id;
+      });
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [isAutoPlay]);
 
   const projects = [
     {
@@ -406,15 +435,14 @@ const ProjectsWithFolderTabs = () => {
       tabColor: 'bg-purple-500',
       borderColor: 'border-purple-500/50'
     }
-    
   ];
 
   interface BgColorMap {
     [key: string]: string;
   }
-
+  
   type BgColor = 'purple' | 'cyan' | 'pink' | 'green';
-
+  
   const getBgColorClasses = (bgColor: BgColor): string => {
     const colorMap: BgColorMap = {
       purple: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
@@ -437,75 +465,137 @@ const ProjectsWithFolderTabs = () => {
     if (index < activeIndex) {
       return { 
         z: 30 - (activeIndex - index) * 5, 
-        y: -20 - (activeIndex - index) * 8, 
-        scale: 0.95 - (activeIndex - index) * 0.02,
-        rotate: -2 - (activeIndex - index) * 1
+        y: isMobile ? -12 - (activeIndex - index) * 5 : -20 - (activeIndex - index) * 8, 
+        scale: isMobile ? 0.92 - (activeIndex - index) * 0.03 : 0.95 - (activeIndex - index) * 0.02,
+        rotate: isMobile ? -1 - (activeIndex - index) * 0.5 : -2 - (activeIndex - index) * 1
       };
     }
     return { 
       z: 30 - (index - activeIndex) * 5, 
-      y: 20 + (index - activeIndex) * 8, 
-      scale: 0.95 - (index - activeIndex) * 0.02,
-      rotate: 2 + (index - activeIndex) * 1
+      y: isMobile ? 12 + (index - activeIndex) * 5 : 20 + (index - activeIndex) * 8, 
+      scale: isMobile ? 0.92 - (index - activeIndex) * 0.03 : 0.95 - (index - activeIndex) * 0.02,
+      rotate: isMobile ? 1 + (index - activeIndex) * 0.5 : 2 + (index - activeIndex) * 1
     };
+  };
+
+  const navigateProject = (direction: 'next' | 'prev') => {
+    setActiveTab(prev => {
+      const currentIndex = projects.findIndex(p => p.id === prev);
+      let nextIndex;
+      if (direction === 'next') {
+        nextIndex = (currentIndex + 1) % projects.length;
+      } else {
+        nextIndex = currentIndex === 0 ? projects.length - 1 : currentIndex - 1;
+      }
+      return projects[nextIndex].id;
+    });
   };
 
   const activeProject = projects.find(p => p.id === activeTab);
   const activeIndex = projects.findIndex(p => p.id === activeTab);
-
+  
   return (
-    <section className="  py-16 overflow-hidden">
-      <div className="max-w-6xl mx-auto px-6">
-     
+    <section className="py-8 md:py-16 overflow-hidden bg-neutral-950">
+      <div className="max-w-6xl mx-auto px-4 md:px-6">
+        
+        {/* Mobile Controls - Only visible on mobile */}
+        {isMobile && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="flex items-center justify-between mb-6 px-2"
+          >
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setIsAutoPlay(!isAutoPlay)}
+                className="p-2 rounded-full bg-neutral-800/80 backdrop-blur-sm text-neutral-300 hover:text-white hover:bg-neutral-700/80 transition-all border border-neutral-700/50"
+              >
+                {isAutoPlay ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              </button>
+              <span className="text-sm text-neutral-400">
+                {activeIndex + 1} of {projects.length}
+              </span>
+            </div>
 
-        {/* Folder Tabs */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="flex justify-center mb-8"
-        >
-          <div className="relative flex">
-            {projects.map((project, index) => {
-              const IconComponent = project.icon;
-              const isActive = activeTab === project.id;
-              return (
-                <motion.button
-                  key={project.id}
-                  onClick={() => setActiveTab(project.id)}
-                  className={`relative px-6 py-4 mr-2 rounded-t-xl border-t-2 border-l-2 border-r-2 transition-all duration-300 ${
-                    isActive 
-                      ? `${project.tabColor} ${project.borderColor} text-white shadow-lg z-20` 
-                      : 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-700 z-10'
-                  }`}
-                  style={{
-                    transform: isActive ? 'translateY(2px)' : 'translateY(0px)',
-                    borderBottom: isActive ? '2px solid transparent' : '2px solid rgb(64 64 64)'
-                  }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <div className="flex items-center gap-3">
-                    <IconComponent className="w-5 h-5" />
-                    <span className="font-medium text-sm">{project.title}</span>
-                  </div>
-                  
-                  {/* Active tab highlight */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeTabHighlight"
-                      className="absolute inset-0 rounded-t-xl bg-gradient-to-br from-white/10 to-transparent"
-                      transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                    />
-                  )}
-                </motion.button>
-              );
-            })}
-          </div>
-        </motion.div>
+            <div className="flex items-center gap-2">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => navigateProject('prev')}
+                className="p-2.5 rounded-full bg-neutral-800/80 backdrop-blur-sm text-neutral-300 hover:text-white hover:bg-neutral-700/80 transition-all shadow-lg border border-neutral-700/50"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </motion.button>
+              
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => navigateProject('next')}
+                className="p-2.5 rounded-full bg-neutral-800/80 backdrop-blur-sm text-neutral-300 hover:text-white hover:bg-neutral-700/80 transition-all shadow-lg border border-neutral-700/50"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Desktop Controls */}
+        {!isMobile && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="flex items-center justify-center mb-8 gap-6"
+          >
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setIsAutoPlay(!isAutoPlay)}
+                className="p-3 rounded-full bg-neutral-800/80 backdrop-blur-sm text-neutral-300 hover:text-white hover:bg-neutral-700/80 transition-all border border-neutral-700/50 shadow-lg"
+              >
+                {isAutoPlay ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+              </button>
+              <span className="text-sm text-neutral-400">
+                {activeIndex + 1} of {projects.length}
+              </span>
+              {isAutoPlay && (
+                <div className="flex items-center gap-2 text-xs text-neutral-500">
+                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                  Auto-playing
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Folder Tabs - Hidden on all devices */}
 
         {/* Stacked Project Cards */}
-        <div className="relative max-w-4xl mx-auto h-[600px] flex items-center justify-center">
+        <div className={`relative max-w-4xl mx-auto ${isMobile ? 'h-[500px]' : 'h-[600px]'} flex items-center justify-center`}>
+          
+          {/* Desktop Navigation Arrows - Positioned at screen edges */}
+          {!isMobile && (
+            <>
+              <motion.button
+                whileHover={{ scale: 1.1, x: -5 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => navigateProject('prev')}
+                className="fixed left-8 top-1/2 -translate-y-1/2 z-50 p-4 rounded-full bg-neutral-800/90 backdrop-blur-sm text-neutral-300 hover:text-white hover:bg-neutral-700/90 transition-all shadow-2xl border border-neutral-700"
+              >
+                <ChevronLeft className="w-8 h-8" />
+              </motion.button>
+              
+              <motion.button
+                whileHover={{ scale: 1.1, x: 5 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => navigateProject('next')}
+                className="fixed right-8 top-1/2 -translate-y-1/2 z-50 p-4 rounded-full bg-neutral-800/90 backdrop-blur-sm text-neutral-300 hover:text-white hover:bg-neutral-700/90 transition-all shadow-2xl border border-neutral-700"
+              >
+                <ChevronRight className="w-8 h-8" />
+              </motion.button>
+            </>
+          )}
+
           {projects.map((project, index) => {
             const IconComponent = project.icon;
             const stackPos = getStackPosition(index, activeIndex);
@@ -514,7 +604,7 @@ const ProjectsWithFolderTabs = () => {
             return (
               <motion.div
                 key={project.id}
-                className="absolute w-full max-w-3xl cursor-pointer"
+                className={`absolute w-full ${isMobile ? 'max-w-sm' : 'max-w-3xl'} cursor-pointer`}
                 style={{ zIndex: stackPos.z }}
                 animate={{
                   y: stackPos.y,
@@ -536,7 +626,7 @@ const ProjectsWithFolderTabs = () => {
                 <div className={`relative overflow-hidden rounded-2xl border-2 ${project.borderColor} bg-gradient-to-br from-neutral-900/95 to-neutral-800/95 backdrop-blur-sm shadow-2xl transition-all duration-500 ${
                   isActive ? 'shadow-2xl' : 'shadow-lg opacity-80'
                 }`}>
-                  <div className={`relative h-64 w-full bg-gradient-to-br ${project.gradient} p-8 flex flex-col justify-center items-center text-center overflow-hidden`}>
+                  <div className={`relative ${isMobile ? 'h-48' : 'h-64'} w-full bg-gradient-to-br ${project.gradient} p-6 md:p-8 flex flex-col justify-center items-center text-center overflow-hidden`}>
                     {/* Animated Background Pattern */}
                     <div className="absolute inset-0 opacity-20">
                       <motion.div
@@ -551,16 +641,15 @@ const ProjectsWithFolderTabs = () => {
                         className="absolute inset-0 bg-[linear-gradient(45deg,transparent_25%,rgba(255,255,255,0.1)_50%,transparent_75%)] bg-[length:60px_60px]"
                       />
                     </div>
-
                     <motion.div 
                       whileHover={isActive ? project.iconAnimation : {}}
                       transition={{ duration: 0.5 }}
-                      className="relative mb-6 p-4 rounded-full bg-white/20 backdrop-blur-sm"
+                      className="relative mb-4 md:mb-6 p-3 md:p-4 rounded-full bg-white/20 backdrop-blur-sm"
                     >
-                      <IconComponent className="w-12 h-12 text-white" />
+                      <IconComponent className={`${isMobile ? 'w-8 h-8' : 'w-12 h-12'} text-white`} />
                     </motion.div>
-                    <h3 className="relative text-3xl font-bold text-white mb-3">{project.title}</h3>
-                    <p className="relative text-white/90 text-lg">{project.subtitle}</p>
+                    <h3 className={`relative ${isMobile ? 'text-2xl' : 'text-3xl'} font-bold text-white mb-2 md:mb-3`}>{project.title}</h3>
+                    <p className={`relative text-white/90 ${isMobile ? 'text-base' : 'text-lg'}`}>{project.subtitle}</p>
                     
                     {isActive && (
                       <motion.div 
@@ -573,37 +662,37 @@ const ProjectsWithFolderTabs = () => {
                         }}
                       >
                         <div className="p-2 rounded-full bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors">
-                          <ExternalLink className="w-6 h-6 text-white" />
+                          <ExternalLink className={`${isMobile ? 'w-5 h-5' : 'w-6 h-6'} text-white`} />
                         </div>
                       </motion.div>
                     )}
                   </div>
                   
-                  <div className="p-8">
-                    <p className="text-neutral-300 text-base leading-relaxed mb-6">
+                  <div className={`${isMobile ? 'p-4' : 'p-8'}`}>
+                    <p className={`text-neutral-300 ${isMobile ? 'text-sm' : 'text-base'} leading-relaxed mb-4 md:mb-6`}>
                       {project.description}
                     </p>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-2 md:gap-3">
                       {project.technologies.map((tech) => (
                         <span 
                           key={tech} 
-                          className={`px-4 py-2 text-sm rounded-full ${getBgColorClasses(project.bgColor as BgColor)} font-medium`}
+                          className={`px-3 md:px-4 py-1.5 md:py-2 ${isMobile ? 'text-xs' : 'text-sm'} rounded-full ${getBgColorClasses(project.bgColor as BgColor)} font-medium`}
                         >
                           {tech}
                         </span>
                       ))}
                     </div>
                   </div>
-
+                  
                   {/* Stack indicator for non-active cards */}
                   {!isActive && (
                     <div className="absolute inset-0 bg-black/20 rounded-2xl flex items-center justify-center">
                       <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="text-white/60 text-lg font-medium"
+                        className="text-white/60 text-base md:text-lg font-medium"
                       >
-                        Click to view
+                        {isMobile ? 'Tap to view' : 'Click to view'}
                       </motion.div>
                     </div>
                   )}
@@ -618,13 +707,13 @@ const ProjectsWithFolderTabs = () => {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.4 }}
-          className="flex justify-center mt-12 gap-3"
+          className="flex justify-center mt-8 md:mt-12 gap-3"
         >
           {projects.map((project, index) => (
             <button
               key={project.id}
               onClick={() => setActiveTab(project.id)}
-              className={`w-3 h-3 rounded-full transition-all duration-300 ${
+              className={`${isMobile ? 'w-2.5 h-2.5' : 'w-3 h-3'} rounded-full transition-all duration-300 ${
                 activeTab === project.id 
                   ? project.tabColor.replace('bg-', 'bg-') + ' scale-125' 
                   : 'bg-neutral-600 hover:bg-neutral-500'
@@ -633,13 +722,23 @@ const ProjectsWithFolderTabs = () => {
           ))}
         </motion.div>
 
-        {/* Stats */}
-        
+        {/* Auto-play indicator (Mobile only) */}
+        {isMobile && isAutoPlay && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex justify-center mt-4"
+          >
+            <div className="flex items-center gap-2 text-xs text-neutral-500">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              Auto-playing
+            </div>
+          </motion.div>
+        )}
       </div>
     </section>
   );
 };
-
 
 // Shimmer card effect
 interface CardShimmerProps {
@@ -853,12 +952,11 @@ const Spotlight = ({ className, fill }: { className?: string; fill?: string }) =
   );
 };
 
-
-// Enhanced Floating Nav with better effects
 const FloatingNav = () => {
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [mounted, setMounted] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -870,12 +968,12 @@ const FloatingNav = () => {
     const controlNavbar = () => {
       if (window.scrollY > lastScrollY) {
         setIsVisible(false);
+        setIsMobileMenuOpen(false); // Close mobile menu when scrolling down
       } else {
         setIsVisible(true);
       }
       setLastScrollY(window.scrollY);
     };
-
     window.addEventListener('scroll', controlNavbar);
     return () => {
       window.removeEventListener('scroll', controlNavbar);
@@ -889,59 +987,173 @@ const FloatingNav = () => {
     { name: "Contact", link: "#contact" }
   ];
 
+  const handleMobileNavClick = (link) => {
+    setIsMobileMenuOpen(false);
+    // Smooth scroll to section
+    const element = document.querySelector(link);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   if (!mounted) return null;
 
   return (
-    <div
-      className={`fixed top-4 inset-x-0 mx-auto z-50 transition-transform duration-500 ${
-        isVisible ? 'translate-y-0' : '-translate-y-full'
-      }`}
-      style={{ maxWidth: 'fit-content' }}
-    >
-      <div className="relative mx-auto">
-        {/* Animated background glow */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-full blur-xl animate-pulse"></div>
+    <>
+      <div
+        className={`fixed top-4 inset-x-0 mx-auto z-50 transition-transform duration-500 ${
+          isVisible ? 'translate-y-0' : '-translate-y-full'
+        }`}
+        style={{ maxWidth: 'fit-content' }}
+      >
+        <div className="relative">
+          {/* Animated background glow */}
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-full blur-xl animate-pulse"></div>
+          
+          {/* Multiple layered glows for depth */}
+          <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/10 via-violet-500/10 to-fuchsia-500/10 rounded-full blur-2xl opacity-70"></div>
+          
+          {/* Desktop & Tablet Navigation */}
+          <nav className="relative hidden md:flex items-center justify-between px-8 py-4 bg-black/40 backdrop-blur-lg border border-white/10 rounded-full shadow-2xl">
+            <div className="flex items-center">
+              <div className="relative">
+                <motion.h1 
+                  whileHover={{ scale: 1.05 }}
+                  className="text-xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-pink-400 bg-clip-text text-transparent"
+                >
+                  Aryan Magdum
+                </motion.h1>
+                <div className="absolute -inset-1 bg-gradient-to-r from-blue-400 via-purple-500 to-pink-400 rounded-lg blur opacity-30 animate-pulse"></div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-1">
+              {navItems.map((item, index) => (
+                <motion.a
+                  key={item.name}
+                  href={item.link}
+                  initial={{ opacity: 0, y: -20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="relative group px-4 py-2 text-sm text-neutral-300 hover:text-white transition-all duration-300"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm"></div>
+                  <div className="absolute inset-0 bg-white/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  
+                  <span className="relative z-10 group-hover:bg-gradient-to-r group-hover:from-blue-400 group-hover:to-purple-400 group-hover:bg-clip-text group-hover:text-transparent transition-all duration-300">
+                    {item.name}
+                  </span>
+                  
+                  <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-400 to-purple-400 group-hover:w-full transition-all duration-300 rounded-full"></div>
+                </motion.a>
+              ))}
+            </div>
+          </nav>
+
+          {/* Mobile Navigation - Only Logo */}
+          <nav className="relative md:hidden flex items-center justify-center px-6 py-3 bg-black/40 backdrop-blur-lg border border-white/10 rounded-full shadow-2xl">
+            <div className="flex items-center">
+              <div className="relative">
+                <motion.h1 
+                  whileHover={{ scale: 1.05 }}
+                  className="text-lg font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-pink-400 bg-clip-text text-transparent"
+                >
+                  Aryan Magdum
+                </motion.h1>
+                <div className="absolute -inset-1 bg-gradient-to-r from-blue-400 via-purple-500 to-pink-400 rounded-lg blur opacity-30 animate-pulse"></div>
+              </div>
+            </div>
+          </nav>
+        </div>
+      </div>
+
+      {/* Mobile Hamburger Menu Button - Fixed to Top Right */}
+      <motion.button
+        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        className={`fixed top-4 right-4 z-50 md:hidden p-3 bg-black/40 backdrop-blur-lg border border-white/10 rounded-full shadow-2xl transition-transform duration-500 ${
+          isVisible ? 'translate-y-0' : '-translate-y-full'
+        }`}
+      >
+        {/* Glow effects for hamburger button */}
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-full blur-lg animate-pulse"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/10 via-violet-500/10 to-fuchsia-500/10 rounded-full blur-xl opacity-70"></div>
         
-        {/* Multiple layered glows for depth */}
-        <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/10 via-violet-500/10 to-fuchsia-500/10 rounded-full blur-2xl opacity-70"></div>
-        
-        <nav className="relative flex items-center justify-between px-8 py-4 bg-black/40 backdrop-blur-lg border border-white/10 rounded-full shadow-2xl">
-          <div className="flex items-center">
-            <div className="relative">
-              <motion.h1 
-                whileHover={{ scale: 1.05 }}
-                className="text-xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-pink-400 bg-clip-text text-transparent"
-              >
-                Aryan Magdum
-              </motion.h1>
-              <div className="absolute -inset-1 bg-gradient-to-r from-blue-400 via-purple-500 to-pink-400 rounded-lg blur opacity-30 animate-pulse"></div>
+        <div className="relative group text-neutral-300 hover:text-white transition-all duration-300">
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm"></div>
+          <div className="absolute inset-0 bg-white/5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+          
+          <div className="relative z-10 w-6 h-6 flex flex-col justify-center space-y-1">
+            <motion.div 
+              animate={isMobileMenuOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
+              className="w-full h-0.5 bg-current transform origin-center transition-all duration-300"
+            />
+            <motion.div 
+              animate={isMobileMenuOpen ? { opacity: 0 } : { opacity: 1 }}
+              className="w-full h-0.5 bg-current transition-all duration-300"
+            />
+            <motion.div 
+              animate={isMobileMenuOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
+              className="w-full h-0.5 bg-current transform origin-center transition-all duration-300"
+            />
+          </div>
+        </div>
+      </motion.button>
+
+      {/* Mobile Menu Dropdown */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ 
+          opacity: isMobileMenuOpen ? 1 : 0,
+          y: isMobileMenuOpen ? 0 : -20,
+          display: isMobileMenuOpen ? 'block' : 'none'
+        }}
+        transition={{ duration: 0.3 }}
+        className={`fixed top-20 right-4 left-4 z-40 md:hidden ${
+          isVisible ? 'translate-y-0' : '-translate-y-full'
+        } transition-transform duration-500`}
+      >
+        <div className="relative">
+          {/* Mobile menu glow effects */}
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-2xl blur-xl animate-pulse"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/10 via-violet-500/10 to-fuchsia-500/10 rounded-2xl blur-2xl opacity-70"></div>
+          
+          <div className="relative bg-black/60 backdrop-blur-lg border border-white/10 rounded-2xl shadow-2xl p-4">
+            <div className="flex flex-col space-y-2">
+              {navItems.map((item, index) => (
+                <motion.button
+                  key={item.name}
+                  onClick={() => handleMobileNavClick(item.link)}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="relative group w-full text-left px-4 py-3 text-neutral-300 hover:text-white transition-all duration-300 rounded-xl"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  <div className="absolute inset-0 bg-white/5 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                  
+                  <span className="relative z-10 text-base font-medium group-hover:bg-gradient-to-r group-hover:from-blue-400 group-hover:to-purple-400 group-hover:bg-clip-text group-hover:text-transparent transition-all duration-300">
+                    {item.name}
+                  </span>
+                  
+                  <div className="absolute bottom-0 left-4 w-0 h-0.5 bg-gradient-to-r from-blue-400 to-purple-400 group-hover:w-3/4 transition-all duration-300 rounded-full"></div>
+                </motion.button>
+              ))}
             </div>
           </div>
+        </div>
+      </motion.div>
 
-          <div className="flex items-center space-x-1">
-            {navItems.map((item, index) => (
-              <motion.a
-                key={item.name}
-                href={item.link}
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="relative group px-4 py-2 text-sm text-neutral-300 hover:text-white transition-all duration-300"
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-sm"></div>
-                <div className="absolute inset-0 bg-white/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                
-                <span className="relative z-10 group-hover:bg-gradient-to-r group-hover:from-blue-400 group-hover:to-purple-400 group-hover:bg-clip-text group-hover:text-transparent transition-all duration-300">
-                  {item.name}
-                </span>
-                
-                <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-400 to-purple-400 group-hover:w-full transition-all duration-300 rounded-full"></div>
-              </motion.a>
-            ))}
-          </div>
-        </nav>
-      </div>
-    </div>
+      {/* Mobile menu backdrop */}
+      {isMobileMenuOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+    </>
   );
 };
 
@@ -1226,59 +1438,117 @@ interface FloatingDockItem {
 const FloatingDock = ({ items }: { items: FloatingDockItem[] }) => {
   const mouseX = useMotionValue(Infinity);
   const [open, setOpen] = useState(false);
-
+  
   return (
     <>
-      {/* Desktop Version */}
-      <div
+      {/* Desktop Version (lg and up) */}
+      <motion.div
         onMouseMove={(e) => mouseX.set(e.pageX)}
         onMouseLeave={() => mouseX.set(Infinity)}
-        className="mx-auto hidden md:flex h-16 gap-4 items-end rounded-2xl bg-gray-50 dark:bg-neutral-900 px-4 pb-3 border border-neutral-700 backdrop-blur-lg"
+        className="mx-auto hidden lg:flex h-16 gap-4 items-end rounded-2xl bg-gray-50/80 dark:bg-neutral-900/80 px-4 pb-3 border border-neutral-200 dark:border-neutral-700 backdrop-blur-lg shadow-lg"
+        initial={{ y: 100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.5 }}
       >
         {items.map((item) => (
           <IconContainer mouseX={mouseX} key={item.title} {...item} />
         ))}
-      </div>
+      </motion.div>
 
-      {/* Mobile Version */}
+      {/* Tablet Version (md to lg) */}
+      <motion.div 
+        className="mx-auto hidden md:flex lg:hidden h-14 gap-3 items-center justify-center rounded-xl bg-gray-50/80 dark:bg-neutral-900/80 px-4 py-2 border border-neutral-200 dark:border-neutral-700 backdrop-blur-lg shadow-lg"
+        initial={{ y: 100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.5 }}
+      >
+        {items.map((item) => (
+          <motion.a
+            key={item.title}
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-10 w-10 rounded-lg bg-white/50 dark:bg-neutral-800/50 flex items-center justify-center border border-neutral-200 dark:border-neutral-600 hover:border-neutral-400 dark:hover:border-neutral-500 transition-all duration-200 group"
+            whileHover={{ scale: 1.1, y: -2 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <div className="h-5 w-5 text-neutral-600 dark:text-neutral-300 group-hover:text-neutral-900 dark:group-hover:text-neutral-100 transition-colors">
+              {item.icon}
+            </div>
+          </motion.a>
+        ))}
+      </motion.div>
+
+      {/* Mobile Version (sm and down) */}
       <div className="relative block md:hidden">
-        {open && (
-          <div className="absolute bottom-full mb-2 inset-x-0 flex flex-col gap-2">
-            {items.map((item) => (
-              <a
-                key={item.title}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-10 w-10 rounded-full bg-gray-50 dark:bg-neutral-900 flex items-center justify-center border border-neutral-700 hover:border-neutral-500 hover:scale-110 transition-transform duration-200"
-              >
-                <div className="h-4 w-4">{item.icon}</div>
-              </a>
-            ))}
-          </div>
-        )}
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.8, y: 20 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="absolute bottom-full mb-3 left-1/2 transform -translate-x-1/2"
+            >
+              {/* Background blur overlay */}
+              <div className="absolute inset-0 bg-white/20 dark:bg-black/20 rounded-2xl backdrop-blur-sm border border-neutral-200/50 dark:border-neutral-700/50" />
+              
+              {/* Items container */}
+              <div className="relative flex flex-col gap-2 p-3">
+                {items.map((item, index) => (
+                  <motion.a
+                    key={item.title}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-12 w-12 rounded-full bg-white/80 dark:bg-neutral-800/80 flex items-center justify-center border border-neutral-200 dark:border-neutral-600 hover:border-neutral-400 dark:hover:border-neutral-500 transition-all duration-200 group shadow-sm"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.05, duration: 0.2 }}
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => setOpen(false)}
+                  >
+                    <div className="h-5 w-5 text-neutral-600 dark:text-neutral-300 group-hover:text-neutral-900 dark:group-hover:text-neutral-100 transition-colors">
+                      {item.icon}
+                    </div>
+                  </motion.a>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Toggle Button */}
-        <button
+        <motion.button
           onClick={() => setOpen(!open)}
-          className="h-10 w-10 rounded-full bg-gray-50 dark:bg-neutral-800 flex items-center justify-center border border-neutral-700 hover:border-neutral-500 transition-colors duration-200"
+          className="h-14 w-14 rounded-full bg-white/80 dark:bg-neutral-800/80 flex items-center justify-center border border-neutral-200 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-500 transition-all duration-200 shadow-lg backdrop-blur-sm"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 0.3, delay: 0.2 }}
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-5 w-5 text-neutral-500 dark:text-neutral-400 transition-transform duration-200"
-            style={{ transform: open ? "rotate(45deg)" : "rotate(0deg)" }}
+          <motion.div
+            animate={{ rotate: open ? 45 : 0 }}
+            transition={{ duration: 0.2 }}
           >
-            <path d="M3 12h18m-9-9v18" />
-          </svg>
-        </button>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-6 w-6 text-neutral-600 dark:text-neutral-300"
+            >
+              <path d="M3 12h18m-9-9v18" />
+            </svg>
+          </motion.div>
+        </motion.button>
       </div>
     </>
   );
@@ -1627,26 +1897,78 @@ const StatsSection = () => {
   ];
 
   return (
-   
-   <motion.div
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: 0.6 }}
-      className="mt-20 text-center"
+      className="mt-12 md:mt-20 px-4 sm:px-6"
     >
-      <div className="inline-flex items-center gap-8 px-8 py-4 rounded-full bg-neutral-900/50 border border-neutral-800">
+      {/* Desktop & Tablet Layout (md and up) */}
+      <div className="hidden md:flex justify-center">
+        <div className="inline-flex items-center gap-6 lg:gap-8 px-6 lg:px-8 py-4 rounded-full bg-neutral-900/50 border border-neutral-800 backdrop-blur-sm">
+          {stats.map((stat, idx) => (
+            <motion.div 
+              key={idx} 
+              className="flex items-center gap-3 text-center"
+              initial={{ opacity: 0, scale: 0.8 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.4, delay: 0.8 + (idx * 0.1) }}
+            >
+              {/* <div className="text-white/80">{stat.icon}</div> */}
+              <div>
+                <div className="text-xl lg:text-2xl font-bold text-white">{stat.number}</div>
+                <div className="text-xs lg:text-sm text-neutral-400 whitespace-nowrap">{stat.label}</div>
+              </div>
+              {/* Divider except after last item */}
+              {idx < stats.length - 1 && <div className="w-px h-8 bg-neutral-700 ml-4 lg:ml-6" />}
+            </motion.div>
+          ))}
+        </div>
+      </div>
+
+      {/* Mobile Layout (sm and below) */}
+      <div className="md:hidden">
+        <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto">
+          {stats.map((stat, idx) => (
+            <motion.div
+              key={idx}
+              className="flex flex-col items-center gap-3 p-4 rounded-xl bg-neutral-900/50 border border-neutral-800 backdrop-blur-sm"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.8 + (idx * 0.1) }}
+              whileHover={{ scale: 1.02 }}
+            >
+              <div className="text-white/80 mb-1">{stat.icon}</div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-white mb-1">{stat.number}</div>
+                <div className="text-xs text-neutral-400 leading-tight">{stat.label}</div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+
+      {/* Alternative Mobile Layout - Single Column (uncomment if preferred) */}
+      {/* 
+      <div className="md:hidden space-y-3 max-w-xs mx-auto">
         {stats.map((stat, idx) => (
-          <div key={idx} className="flex items-center gap-3 text-center">
-            {/* <div className="text-white">{stat.icon}</div> */}
-            <div>
-              <div className="text-2xl font-bold text-white">{stat.number}</div>
+          <motion.div
+            key={idx}
+            className="flex items-center gap-4 p-4 rounded-xl bg-neutral-900/50 border border-neutral-800 backdrop-blur-sm"
+            initial={{ opacity: 0, x: -20 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4, delay: 0.8 + (idx * 0.1) }}
+            whileHover={{ scale: 1.02 }}
+          >
+            <div className="text-white/80 flex-shrink-0">{stat.icon}</div>
+            <div className="flex-1">
+              <div className="text-xl font-bold text-white">{stat.number}</div>
               <div className="text-sm text-neutral-400">{stat.label}</div>
             </div>
-            {/* Divider except after last item */}
-            {idx < stats.length - 1 && <div className="w-px h-8 bg-neutral-700 ml-6" />}
-          </div>
+          </motion.div>
         ))}
       </div>
+      */}
     </motion.div>
   );
 };
@@ -2006,42 +2328,42 @@ ${resumeData.achievements.map(achievement => `• ${achievement.title} - ${achie
               </motion.div>
 
               <motion.div 
-                className="flex flex-col sm:flex-row gap-4 justify-center items-center"
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 1.4 }}
-              >
-                <motion.button
-                  whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(59, 130, 246, 0.5)" }}
-                  whileTap={{ scale: 0.95 }}
-                  className="px-8 py-3 bg-gradient-to-r from-[#014AAd] to-[#98a8b5] rounded-lg font-medium hover:from-[#014AAD] hover:to-[#98999a] transition-colors group"
-                >
-                  <a href="#projects" className="flex items-center gap-2">
-                    View My Work
-                    <motion.div
-                      animate={{ x: [0, 5, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </motion.div>
-                  </a>
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.05, borderColor: "rgba(139, 92, 246, 0.8)" }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={handleDownload}
-                  className="px-8 py-3 border border-neutral-700 hover:border-neutral-600 rounded-lg font-medium transition-all duration-300 flex items-center gap-2 group"
-                >
-                  <motion.div
-                    animate={{ y: [0, -2, 0] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                  >
-                    <Download className="w-4 h-4" />
-                  </motion.div>
-                  Download Resume
-                </motion.button>
-              </motion.div>
-            </motion.div>
+  className="flex flex-col sm:flex-row gap-4 justify-center items-center"
+  initial={{ opacity: 0, y: 30 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.8, delay: 1.4 }}
+>
+  <motion.button
+    whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(59, 130, 246, 0.5)" }}
+    whileTap={{ scale: 0.95 }}
+    className="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-[#014AAd] to-[#98a8b5] rounded-lg font-medium hover:from-[#014AAD] hover:to-[#98999a] transition-colors group min-w-[200px]"
+  >
+    <a href="#projects" className="flex items-center justify-center gap-2">
+      View My Work
+      <motion.div
+        animate={{ x: [0, 5, 0] }}
+        transition={{ duration: 1.5, repeat: Infinity }}
+      >
+        <ChevronRight className="w-4 h-4" />
+      </motion.div>
+    </a>
+  </motion.button>
+  <motion.button
+    whileHover={{ scale: 1.05, borderColor: "rgba(139, 92, 246, 0.8)" }}
+    whileTap={{ scale: 0.95 }}
+    onClick={handleDownload}
+    className="w-full sm:w-auto px-8 py-3 border border-neutral-700 hover:border-neutral-600 rounded-lg font-medium transition-all duration-300 flex items-center justify-center gap-2 group min-w-[200px]"
+  >
+    <motion.div
+      animate={{ y: [0, -2, 0] }}
+      transition={{ duration: 2, repeat: Infinity }}
+    >
+      <Download className="w-4 h-4" />
+    </motion.div>
+    Download Resume
+  </motion.button>
+</motion.div>
+</motion.div>
 
             {/* SVG Gradients */}
             <svg width="0" height="0">
@@ -2211,28 +2533,34 @@ ${resumeData.achievements.map(achievement => `• ${achievement.title} - ${achie
           </motion.div>
 
           {/* Enhanced CTA buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="flex flex-col sm:flex-row gap-6 justify-center"
-          >
-            <a href="mailto:aryanmagdum15@gmail.com">
-              <GlowButton variant="primary">
-                <Mail className="w-5 h-5" />
-                Send Message
-                <Sparkles className="w-4 h-4 opacity-70" />
-              </GlowButton>
-            </a>
-
-            
-            <GlowButton variant="secondary" onClick={handleDownload}>
-              <Download className="w-5 h-5" />
-              Download Resume
-              <Zap className="w-4 h-4 opacity-70" />
-            </GlowButton>
-          </motion.div>
-        </motion.div>
+<motion.div
+  initial={{ opacity: 0, y: 40 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.8, delay: 0.6 }}
+  className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center w-full max-w-md sm:max-w-none mx-auto"
+>
+  <a 
+    href="mailto:aryanmagdum15@gmail.com"
+    className="w-full sm:w-auto"
+  >
+    <GlowButton variant="primary" className="w-full sm:w-auto sm:min-w-[180px]">
+      <Mail className="w-5 h-5" />
+      Send Message
+      <Sparkles className="w-4 h-4 opacity-70" />
+    </GlowButton>
+  </a>
+  
+  <GlowButton 
+    variant="secondary" 
+    onClick={handleDownload}
+    className="w-full sm:w-auto sm:min-w-[180px]"
+  >
+    <Download className="w-5 h-5" />
+    Download Resume
+    <Zap className="w-4 h-4 opacity-70" />
+  </GlowButton>
+</motion.div>
+</motion.div>
       {/* </LampContainer> */}
 
       <style jsx>{`
