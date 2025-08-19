@@ -5,11 +5,47 @@ import React, { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { motion, useMotionValue, useSpring, useTransform, useScroll, AnimatePresence, useInView } from "framer-motion";
 import { Github, Linkedin, Mail, ExternalLink, Laptop, Code, Rocket, Figma, Sparkles, ChevronRight, Star, Globe, Database, Zap, Award, Target, Users, Lightbulb, Download, ArrowRight, Eye, Heart, Coffee, Layers,MapPin, Phone, Calendar, GraduationCap, Briefcase } from "lucide-react";
 
-const cn = (...classes) => classes.filter(Boolean).join(" ");
-const TimelineItem = ({ item, type, isLast, index }) => {
+const cn = (...classes: string[]) => classes.filter(Boolean).join(" ");
+
+interface Project {
+  name: string;
+  achievements: string[];
+}
+
+interface EducationItem {
+  period: string;
+  degree: string;
+  institution: string;
+  location: string;
+  cgpa?: string;
+  percentage?: string;
+}
+
+interface WorkItem {
+  period: string;
+  role: string;
+  company: string;
+  location: string;
+  projects?: Project[];
+  achievements?: string[];
+}
+
+type TimelineItemType = EducationItem | WorkItem;
+
+interface TimelineItemProps {
+  item: TimelineItemType;
+  type: "education" | "work"; // restrict values
+  isLast: boolean;
+  index: number;
+}
+
+
+const TimelineItem = ({ item, type, isLast, index }: TimelineItemProps) => {
   const [isVisible, setIsVisible] = useState(false);
   const itemRef = useRef(null);
   const isEducation = type === 'education';
+  const education = isEducation ? (item as EducationItem) : null;
+  const work = !isEducation ? (item as WorkItem) : null;
   const Icon = isEducation ? GraduationCap : Briefcase;
   
   useEffect(() => {
@@ -95,12 +131,12 @@ const TimelineItem = ({ item, type, isLast, index }) => {
             
             {/* Enhanced Title with gradient animation */}
             <h3 className="text-2xl font-bold text-white mb-4 group-hover:bg-gradient-to-r group-hover:from-blue-400 group-hover:via-[#E99856] group-hover:to-[#A54055] group-hover:bg-clip-text group-hover:text-transparent transition-all duration-500">
-              {isEducation ? item.degree : item.role}
+              {education ? education.degree : work?.role}
             </h3>
             
             {/* Institution/Company */}
             <h4 className="text-lg font-semibold text-slate-300 mb-4 group-hover:text-white transition-colors duration-300">
-              {isEducation ? item.institution : item.company}
+              {education ? education.institution : work?.company}
             </h4>
             
             {/* Enhanced Location */}
@@ -110,18 +146,18 @@ const TimelineItem = ({ item, type, isLast, index }) => {
             </div>
             
             {/* Enhanced Additional Info */}
-            {isEducation && (item.cgpa || item.percentage) && (
+            {education && (education.cgpa || education.percentage) && (
               <div className="text-sm text-slate-400 mb-6">
                 <span className="font-medium bg-slate-800/60 px-4 py-2 rounded-full border border-slate-700 group-hover:bg-gradient-to-r group-hover:from-blue-500/10 group-hover:via-[#E99856]/10 group-hover:to-[#A54055]/10 group-hover:border-blue-400/30 group-hover:text-slate-200 transition-all duration-300">
-                  {item.cgpa ? `CGPA: ${item.cgpa}` : `Percentage: ${item.percentage}`}
+                  {education.cgpa ? `CGPA: ${education.cgpa}` : `Percentage: ${education.percentage}`}
                 </span>
               </div>
             )}
             
             {/* Enhanced Projects/Achievements */}
-            {!isEducation && item.projects && (
+            {work && work?.projects && (
               <div className="mt-6">
-                {item.projects.map((project, idx) => (
+                {work.projects.map((project, idx) => (
                   <div key={idx} className={`mb-6 transition-all duration-700 ${
                     isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
                   }`} style={{ transitionDelay: `${(index * 200) + (idx * 100) + 400}ms` }}>
@@ -141,9 +177,9 @@ const TimelineItem = ({ item, type, isLast, index }) => {
               </div>
             )}
             
-            {!isEducation && item.achievements && (
+            {work && work?.achievements && (
               <ul className="mt-6 space-y-3">
-                {item.achievements.map((achievement, idx) => (
+                {work.achievements.map((achievement, idx) => (
                   <li key={idx} className={`text-sm text-slate-400 flex items-start group-hover:text-slate-300 transition-all duration-500 ${
                     isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-2'
                   }`} style={{ transitionDelay: `${(index * 200) + (idx * 50) + 400}ms` }}>
@@ -267,7 +303,7 @@ const Timeline = () => {
                 <TimelineItem 
                   key={index} 
                   item={exp} 
-                  type="experience" 
+                  type="work" 
                   isLast={index === resumeData.experience.length - 1}
                   index={index}
                 />
@@ -310,21 +346,6 @@ const ProjectsWithFolderTabs = () => {
   const [activeTab, setActiveTab] = useState('sukhayu');
 
   const projects = [
-    {
-      id: 'sukhayu',
-      category: 'healthcare',
-      title: 'Sukhayu',
-      subtitle: 'One-stop Healthcare Solution',
-      description: 'Developed a healthcare platform bridging patients and doctors with appointment booking, medical history, reminders, ambulance integration, and an AI chatbot for personalized advice.',
-      technologies: ['React.js', 'MongoDB', 'Node.js', 'AI Integration'],
-      gradient: 'from-purple-600 to-blue-600',
-      icon: Sparkles,
-      iconAnimation: { rotate: 360 },
-      url: 'https://github.com/Aru1417/SUKHAU',
-      bgColor: 'purple',
-      tabColor: 'bg-purple-500',
-      borderColor: 'border-purple-500/50'
-    },
     {
       id: 'educonvo',
       category: 'education',
@@ -369,11 +390,33 @@ const ProjectsWithFolderTabs = () => {
       bgColor: 'green',
       tabColor: 'bg-green-500',
       borderColor: 'border-green-500/50'
+    },
+    {
+      id: 'sukhayu',
+      category: 'healthcare',
+      title: 'Sukhayu',
+      subtitle: 'One-stop Healthcare Solution',
+      description: 'Developed a healthcare platform bridging patients and doctors with appointment booking, medical history, reminders, ambulance integration, and an AI chatbot for personalized advice.',
+      technologies: ['React.js', 'MongoDB', 'Node.js', 'AI Integration'],
+      gradient: 'from-purple-600 to-blue-600',
+      icon: Sparkles,
+      iconAnimation: { rotate: 360 },
+      url: 'https://github.com/Aru1417/SUKHAU',
+      bgColor: 'purple',
+      tabColor: 'bg-purple-500',
+      borderColor: 'border-purple-500/50'
     }
+    
   ];
 
-  const getBgColorClasses = (bgColor) => {
-    const colorMap = {
+  interface BgColorMap {
+    [key: string]: string;
+  }
+
+  type BgColor = 'purple' | 'cyan' | 'pink' | 'green';
+
+  const getBgColorClasses = (bgColor: BgColor): string => {
+    const colorMap: BgColorMap = {
       purple: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
       cyan: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
       pink: 'bg-pink-500/20 text-pink-300 border-pink-500/30',
@@ -382,7 +425,14 @@ const ProjectsWithFolderTabs = () => {
     return colorMap[bgColor] || colorMap.purple;
   };
 
-  const getStackPosition = (index, activeIndex) => {
+  interface StackPosition {
+    z: number;
+    y: number;
+    scale: number;
+    rotate: number;
+  }
+
+  const getStackPosition = (index: number, activeIndex: number): StackPosition => {
     if (index === activeIndex) return { z: 40, y: 0, scale: 1, rotate: 0 };
     if (index < activeIndex) {
       return { 
@@ -537,7 +587,7 @@ const ProjectsWithFolderTabs = () => {
                       {project.technologies.map((tech) => (
                         <span 
                           key={tech} 
-                          className={`px-4 py-2 text-sm rounded-full ${getBgColorClasses(project.bgColor)} font-medium`}
+                          className={`px-4 py-2 text-sm rounded-full ${getBgColorClasses(project.bgColor as BgColor)} font-medium`}
                         >
                           {tech}
                         </span>
@@ -592,7 +642,12 @@ const ProjectsWithFolderTabs = () => {
 
 
 // Shimmer card effect
-const CardShimmer = ({ children, className = "" }) => {
+interface CardShimmerProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+const CardShimmer = ({ children, className = "" }: CardShimmerProps) => {
   return (
     <div className={`relative group overflow-hidden ${className}`}>
       <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out" />
@@ -602,11 +657,17 @@ const CardShimmer = ({ children, className = "" }) => {
 };
 
 // Spotlight card with advanced effects
-const SpotlightCard = ({ children, className = "", href }) => {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const cardRef = useRef(null);
+interface SpotlightCardProps {
+  children: React.ReactNode;
+  className?: string;
+  href: string;
+}
 
-  const handleMouseMove = (e) => {
+const SpotlightCard = ({ children, className = "", href }: SpotlightCardProps) => {
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const cardRef = useRef<HTMLAnchorElement>(null);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
     if (!cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
     setMousePosition({
@@ -670,16 +731,24 @@ const SpotlightCard = ({ children, className = "", href }) => {
 };
 
 // Enhanced button with multiple effects
-const GlowButton = ({ children, onClick, variant = "primary", className = "" }) => {
-  const [ripples, setRipples] = useState([]);
+interface GlowButtonProps {
+  children: React.ReactNode;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  variant?: "primary" | "secondary";
+  className?: string;
+}
 
-  const addRipple = (e) => {
+const GlowButton = ({ children, onClick, variant = "primary", className = "" }: GlowButtonProps) => {
+  type Ripple = { x: number; y: number; id: number };
+  const [ripples, setRipples] = useState<Ripple[]>([]);
+
+  const addRipple = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     const button = e.currentTarget;
     const rect = button.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     
-    const newRipple = { x, y, id: Date.now() };
+    const newRipple: Ripple = { x, y, id: Date.now() };
     setRipples(prev => [...prev, newRipple]);
     
     setTimeout(() => {
@@ -687,7 +756,7 @@ const GlowButton = ({ children, onClick, variant = "primary", className = "" }) 
     }, 1000);
   };
 
-  const handleClick = (e) => {
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     addRipple(e);
     if (onClick) onClick(e);
   };
@@ -706,8 +775,7 @@ const GlowButton = ({ children, onClick, variant = "primary", className = "" }) 
       {/* Animated background */}
       <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/0 via-cyan-400/20 to-cyan-400/0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
       
-      {/* Ripple effects */}
-      {ripples.map(ripple => (
+      {ripples.map((ripple) => (
         <span
           key={ripple.id}
           className="absolute bg-white/30 rounded-full animate-ping pointer-events-none"
@@ -720,6 +788,7 @@ const GlowButton = ({ children, onClick, variant = "primary", className = "" }) 
           }}
         />
       ))}
+      
       
       {/* Glow effect */}
       <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-cyan-500/30 to-blue-600/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-xl" />
@@ -735,13 +804,12 @@ const GlowButton = ({ children, onClick, variant = "primary", className = "" }) 
 
 
 
-// Enhanced Spotlight Effect Component
-const Spotlight = ({ className, fill }) => {
+const Spotlight = ({ className, fill }: { className?: string; fill?: string }) => {
   return (
     <svg
       className={cn(
         "animate-pulse pointer-events-none absolute z-[1] h-[169%] w-[138%] lg:w-[84%] opacity-0",
-        className
+        className ?? ""
       )}
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 3787 2842"
@@ -784,51 +852,6 @@ const Spotlight = ({ className, fill }) => {
     </svg>
   );
 };
-
-// Enhanced Meteors Effect Component
-const Meteors = ({ number = 20 }) => {
-  const meteors = useMemo(() => new Array(number || 20).fill(true), [number]);
-  
-  return (
-    <>
-      {meteors.map((_, idx) => (
-        <span
-          key={"meteor" + idx}
-          className={cn(
-            "animate-meteor-effect absolute top-1/2 left-1/2 h-0.5 w-0.5 rounded-[9999px] bg-slate-500 shadow-[0_0_0_1px_#ffffff10] rotate-[215deg]",
-            "before:content-[''] before:absolute before:top-1/2 before:transform before:-translate-y-[50%] before:w-[50px] before:h-[1px] before:bg-gradient-to-r before:from-[#64748b] before:to-transparent"
-          )}
-          style={{
-            top: Math.floor(Math.random() * (0 - -400) + -400) + "px",
-            left: Math.floor(Math.random() * (400 - -400) + -400) + "px",
-            animationDelay: Math.random() * (0.8 - 0.2) + 0.2 + "s",
-            animationDuration: Math.floor(Math.random() * (10 - 2) + 2) + "s",
-          }}
-        />
-      ))}
-      <style jsx>{`
-        @keyframes meteor-effect {
-          0% {
-            transform: rotate(215deg) translateX(0);
-            opacity: 1;
-          }
-          70% {
-            opacity: 1;
-          }
-          100% {
-            transform: rotate(215deg) translateX(-500px);
-            opacity: 0;
-          }
-        }
-        
-        .animate-meteor-effect {
-          animation: meteor-effect linear infinite;
-        }
-      `}</style>
-    </>
-  );
-};
-
 
 
 // Enhanced Floating Nav with better effects
@@ -923,7 +946,7 @@ const FloatingNav = () => {
 };
 
 // Enhanced TextRevealCard with better animations
-const TextRevealCard = ({ text, revealText, className }) => {
+const TextRevealCard = ({ text, revealText, className }: { text: string; revealText: string; className?: string }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, amount: 0.5 });
 
@@ -932,7 +955,7 @@ const TextRevealCard = ({ text, revealText, className }) => {
       ref={ref}
       className={cn(
         "border border-black/[0.2] group/card relative overflow-hidden bg-transparent rounded-lg",
-        className
+        className ?? ""
       )}
     >
       <div className="relative h-full w-full p-6">
@@ -961,8 +984,15 @@ const TextRevealCard = ({ text, revealText, className }) => {
 };
 
 // Enhanced CardHoverEffect with more sophisticated animations
-const CardHoverEffect = ({ items }) => {
-  const [hoveredIndex, setHoveredIndex] = useState(null);
+interface CardHoverItem {
+  title: string;
+  icon: React.ReactNode;
+  description: string;
+  technologies?: string[];
+}
+
+const CardHoverEffect = ({ items }: { items: CardHoverItem[] }) => {
+  const [hoveredIndex, setHoveredIndex] = useState<null | number>(null);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1045,6 +1075,15 @@ const CardHoverEffect = ({ items }) => {
 };
 
 // Enhanced TypewriterEffect with cursor animations
+interface TypewriterEffectProps {
+  words: string[];
+  className?: string;
+  cursorClassName?: string;
+  typeSpeed?: number;
+  deleteSpeed?: number;
+  delaySpeed?: number;
+}
+
 const TypewriterEffect = ({ 
   words,
   className = "",
@@ -1052,7 +1091,7 @@ const TypewriterEffect = ({
   typeSpeed = 50,
   deleteSpeed = 30,
   delaySpeed = 1000
-}) => {
+}: TypewriterEffectProps) => {
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [currentText, setCurrentText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -1104,7 +1143,7 @@ const TypewriterEffect = ({
 };
 
 // Enhanced BackgroundBoxes with interactive effects
-const BackgroundBoxes = ({ className }) => {
+const BackgroundBoxes = ({ className }: { className?: string }) => {
   const rows = new Array(150).fill(1);
   const cols = new Array(100).fill(1);
   const colors = [
@@ -1118,13 +1157,16 @@ const BackgroundBoxes = ({ className }) => {
     "--indigo-300",
     "--violet-300",
   ];
-  const getRandomColor = () => colors[Math.floor(Math.random() * colors.length)];
+  const getRandomColor = useCallback(() => {
+    if (typeof window === "undefined") return colors[0]; // deterministic for SSR
+    return colors[Math.floor(Math.random() * colors.length)];
+  }, [colors]);
 
   return (
     <div
       className={cn(
         "absolute left-4 top-4 flex -translate-x-1/2 -translate-y-1/2 h-full w-full scale-[0.5]",
-        className
+        className ?? ""
       )}
     >
       {rows.map((_, i) => (
@@ -1175,7 +1217,13 @@ const BackgroundBoxes = ({ className }) => {
 };
 
 // FloatingDock
-const FloatingDock = ({ items }) => {
+interface FloatingDockItem {
+  title: string;
+  icon: React.ReactNode;
+  href: string;
+}
+
+const FloatingDock = ({ items }: { items: FloatingDockItem[] }) => {
   const mouseX = useMotionValue(Infinity);
   const [open, setOpen] = useState(false);
 
@@ -1237,8 +1285,19 @@ const FloatingDock = ({ items }) => {
 };
 
 // Icon Container with smooth transitions
-const IconContainer = ({ mouseX, title, icon, href }) => {
-  const ref = useRef(null);
+import { MotionValue } from "framer-motion";
+const IconContainer = ({
+  mouseX,
+  title,
+  icon,
+  href,
+}: {
+  mouseX: MotionValue<number>;
+  title: string;
+  icon: React.ReactNode;
+  href: string;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
 
   const distance = useTransform(mouseX, (val) => {
     const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
@@ -1437,44 +1496,68 @@ const resumeData = {
 
 // Enhanced Particles Background Effect
 const ParticleBackground = () => {
-  const canvasRef = useRef(null);
-  
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
+
     const ctx = canvas.getContext('2d');
-    const particles = [];
-    
+    if (!ctx) return;
+
+    interface ParticleType {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      opacity: number;
+      update: () => void;
+      draw: () => void;
+    }
+
+    const particles: ParticleType[] = [];
+
     // Set canvas size
     const resizeCanvas = () => {
+      if (!canvas) return;
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
     };
-    
+
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
-    
+
     // Particle class
-    class Particle {
+    class Particle implements ParticleType {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      opacity: number;
+
       constructor() {
-        this.x = Math.random() * canvas.width;
-        this.y = Math.random() * canvas.height;
+        this.x = Math.random() * (canvas?.width ?? window.innerWidth);
+        this.y = Math.random() * (canvas?.height ?? window.innerHeight);
         this.vx = (Math.random() - 0.5) * 0.5;
         this.vy = (Math.random() - 0.5) * 0.5;
         this.size = Math.random() * 2 + 1;
         this.opacity = Math.random() * 0.5 + 0.2;
       }
-      
+
       update() {
         this.x += this.vx;
         this.y += this.vy;
-        
-        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
-        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+
+        if (canvas) {
+          if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+          if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+        }
       }
-      
+
       draw() {
+        if (!ctx) return;
         ctx.globalAlpha = this.opacity;
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
@@ -1482,28 +1565,29 @@ const ParticleBackground = () => {
         ctx.fill();
       }
     }
-    
+
     // Create particles
     for (let i = 0; i < 100; i++) {
       particles.push(new Particle());
     }
-    
+
     // Animation loop
     const animate = () => {
+      if (!canvas) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
+
       particles.forEach(particle => {
         particle.update();
         particle.draw();
       });
-      
+
       // Draw connections
       particles.forEach((particle, i) => {
         particles.slice(i + 1).forEach(otherParticle => {
           const dx = particle.x - otherParticle.x;
           const dy = particle.y - otherParticle.y;
           const distance = Math.sqrt(dx * dx + dy * dy);
-          
+
           if (distance < 100) {
             ctx.globalAlpha = (100 - distance) / 100 * 0.1;
             ctx.beginPath();
@@ -1514,17 +1598,17 @@ const ParticleBackground = () => {
           }
         });
       });
-      
+
       requestAnimationFrame(animate);
     };
-    
+
     animate();
-    
+
     return () => {
       window.removeEventListener('resize', resizeCanvas);
     };
   }, []);
-  
+
   return (
     <canvas
       ref={canvasRef}
@@ -1863,7 +1947,7 @@ ${resumeData.achievements.map(achievement => `• ${achievement.title} - ${achie
 
           {/* Hero Section with enhanced effects */}
           <section className="relative min-h-screen flex items-center justify-center overflow-hidden ">
-            <BackgroundBoxes className="opacity-20" />
+            <BackgroundBoxes className="opacity-50" />
             {/* <Meteors number={30} /> */}
             
             {/* Spotlight effect */}
