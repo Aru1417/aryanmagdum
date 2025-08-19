@@ -1947,7 +1947,7 @@ ${resumeData.achievements.map(achievement => `• ${achievement.title} - ${achie
 
           {/* Hero Section with enhanced effects */}
           <section className="relative min-h-screen flex items-center justify-center overflow-hidden ">
-            <BackgroundBoxes className="opacity-50" />
+            <BackgroundBoxes className="opacity-30" />
             {/* <Meteors number={30} /> */}
             
             {/* Spotlight effect */}
