@@ -987,7 +987,11 @@ const FloatingNav = () => {
     { name: "Contact", link: "#contact" }
   ];
 
-  const handleMobileNavClick = (link) => {
+  interface MobileNavClickHandler {
+    (link: string): void;
+  }
+
+  const handleMobileNavClick: MobileNavClickHandler = (link) => {
     setIsMobileMenuOpen(false);
     // Smooth scroll to section
     const element = document.querySelector(link);
